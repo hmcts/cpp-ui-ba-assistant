@@ -23,7 +23,7 @@ resources:
       ref: 'main'
 
 pool:
-  name: 'ubuntu-ado-agents-mdv'
+  name: 'MDV-ADO-AGENTS-01'
 
 variables:
   sonarqubeProject: 'uk.gov.moj.cpp.ui:ui-ba-assistant'
