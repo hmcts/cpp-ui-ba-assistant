@@ -1,3 +1,63 @@
+# See http://help.github.com/ignore-files/ for more about ignoring files.
+
+# local only
+app.override.config.json
+.npmrc
+
+# Compiled output
+/dist
+/build
+/tmp
+/out-tsc
+/bazel-out
+
+# Node
+/node_modules
+npm-debug.log
+yarn-error.log
+
+# IDEs and editors
+.idea/
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+
+# Visual Studio Code
+.vscode/
+
+# Miscellaneous
+/.angular/cache
+.sass-cache/
+/connect.lock
+/coverage
+/libpeerconnection.log
+testem.log
+/typings
+
+# System files
+.DS_Store
+Thumbs.db
+crash.log
+.swp
+*.lock.hcl
+*.iml
+
+#Cursor
+/.cursor/*
+/.cursor
+.cursor/*
+.cursorrules
+
+# This repo (beyond cpp-ui-courtscheduler's list)
+# Maven output of pom.xml (the shared ui-verify pipeline builds with it)
+/target
+# Claude Code: per-user settings (as cpp-ui-ai-intelligence)
+.claude/settings.local.json
+
+# ---- From hmcts/cpp-frontend-application-template ----
 # Java
 *.class
 

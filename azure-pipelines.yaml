@@ -1,6 +1,5 @@
-name: CPP UI Verify & Validation
+name: CPP UI BA Assistant - Verify & Validation
 
-# Need to update this for actual migration
 trigger:
   branches:
     include:
@@ -10,7 +9,7 @@ trigger:
       - 'dev/release-*'
   paths:
     include:
-    - '*'
+      - '*'
 
 pr:
   - '*'
@@ -24,10 +23,10 @@ resources:
       ref: 'main'
 
 pool:
-  name: "ubuntu-ado-agents-mdv"
+  name: 'ubuntu-ado-agents-mdv'
 
 variables:
-  sonarqubeProject: "" # update eg: uk.gov.moj.cpp.ui:ui-hearing
+  sonarqubeProject: 'uk.gov.moj.cpp.ui:ui-ba-assistant'
 
 stages:
   - ${{ if eq(variables['Build.Reason'], 'PullRequest') }}:
@@ -38,4 +37,4 @@ stages:
   - ${{ if eq(variables['Build.Reason'], 'IndividualCI') }}:
       - template: pipelines/ui-validation.yaml@cppAzureDevOpsTemplates
         parameters:
-          repo: "$(Build.Repository.Name)"
+          repo: '$(Build.Repository.Name)'

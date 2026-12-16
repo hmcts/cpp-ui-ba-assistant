@@ -1,0 +1,7 @@
+{
+  "/cpp-context-ai-assisted-business-analyst": {
+    "target": "http://localhost:4550",
+    "secure": false,
+    "changeOrigin": true
+  }
+}
