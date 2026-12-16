@@ -1,0 +1,4 @@
+/* No fixed height on html/body: it cuts the GOV.UK white background off at the window. */
+* {
+  box-sizing: border-box;
+}
