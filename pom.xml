@@ -8,7 +8,7 @@
   </parent>
   <groupId>uk.gov.moj.cpp.ui</groupId>
   <artifactId>ui-ba-assistant</artifactId>
-  <version>19.0.0-SNAPSHOT</version>
+  <version>19.0.1-SNAPSHOT</version>
   <packaging>pom</packaging>
   <properties>
     <protractor.baseUrl>http://localhost:4900</protractor.baseUrl>
