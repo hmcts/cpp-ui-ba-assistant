@@ -5,6 +5,7 @@ import { CppHttp, FakeSessionService } from '@cpp/core';
 import { firstValueFrom, lastValueFrom, of, throwError, toArray } from 'rxjs';
 import { ChatRequest } from '../../shared/model/api.model';
 import { BaApiService, FETCH, FetchFn } from './ba-api.service';
+import { RuntimeConfigService } from './runtime-config.service';
 
 const encoder = new TextEncoder();
 
@@ -44,12 +45,15 @@ describe('BaApiService', () => {
   let query: jest.Mock;
   let fetchFn: jest.MockedFunction<FetchFn>;
 
-  const setUp = (fakeSession?: FakeSessionService): BaApiService => {
+  // apiRoot: the environment's, as RuntimeConfigService gives it ('' when there is no file).
+  const setUp = (fakeSession?: FakeSessionService, apiRoot = ''): BaApiService => {
     query = jest.fn();
     fetchFn = jest.fn<Promise<Response>, Parameters<FetchFn>>();
+    const runtime: Partial<RuntimeConfigService> = { baseUrl: apiRoot };
     const providers = [
       { provide: CppHttp, useValue: { query } },
-      { provide: FETCH, useValue: fetchFn }
+      { provide: FETCH, useValue: fetchFn },
+      { provide: RuntimeConfigService, useValue: runtime }
     ];
     TestBed.configureTestingModule({
       providers: fakeSession
@@ -60,13 +64,16 @@ describe('BaApiService', () => {
   };
 
   describe('knowledgeBase', () => {
-    it('returns the catalogue docs from the API route\'s kb (no leading slash: CppHttp prepends "/")', async () => {
+    it("returns the catalogue docs from the API route's kb (CppHttp puts the apiRoot in front)", async () => {
       const api = setUp();
       const docs = [{ file: '05-results.md', title: 'Results', summary: 's' }];
       query.mockReturnValue(of({ docs }));
 
       await expect(firstValueFrom(api.knowledgeBase())).resolves.toEqual(docs);
-      expect(query).toHaveBeenCalledWith({ url: 'cpp-context-ai-assisted-business-analyst/api/kb', requestType: 'application/json' });
+      expect(query).toHaveBeenCalledWith({
+        url: '/cpp-context-ai-assisted-business-analyst/api/kb',
+        requestType: 'application/json'
+      });
     });
 
     it('returns no docs when the catalogue cannot be loaded', async () => {
@@ -77,7 +84,7 @@ describe('BaApiService', () => {
   });
 
   describe('config', () => {
-    it('returns the server config from the API route\'s config', async () => {
+    it("returns the server config from the API route's config", async () => {
       const api = setUp();
       const config = {
         defaults: {
@@ -91,14 +98,19 @@ describe('BaApiService', () => {
       query.mockReturnValue(of(config));
 
       await expect(firstValueFrom(api.config())).resolves.toEqual(config);
-      expect(query).toHaveBeenCalledWith({ url: 'cpp-context-ai-assisted-business-analyst/api/config', requestType: 'application/json' });
+      expect(query).toHaveBeenCalledWith({
+        url: '/cpp-context-ai-assisted-business-analyst/api/config',
+        requestType: 'application/json'
+      });
     });
 
     it('returns null when the config cannot be loaded', async () => {
       const api = setUp();
       query.mockReturnValue(throwError(() => new Error('network down')));
       await expect(firstValueFrom(api.config())).resolves.toBeNull();
-      query.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 500, error: { error: 'boom' } })));
+      query.mockReturnValue(
+        throwError(() => new HttpErrorResponse({ status: 500, error: { error: 'boom' } }))
+      );
       await expect(firstValueFrom(api.config())).resolves.toBeNull();
     });
 
@@ -117,7 +129,7 @@ describe('BaApiService', () => {
   });
 
   describe('designPdf', () => {
-    it('posts the design to the API route\'s designs/pdf and returns the PDF', async () => {
+    it("posts the design to the API route's designs/pdf and returns the PDF", async () => {
       const api = setUp();
       const pdf = new Uint8Array([37, 80, 68, 70]).buffer;
       const res: Partial<Response> = {
@@ -149,7 +161,7 @@ describe('BaApiService', () => {
   });
 
   describe('conversationPdf', () => {
-    it('posts the Markdown to the API route\'s conversations/pdf and returns the PDF', async () => {
+    it("posts the Markdown to the API route's conversations/pdf and returns the PDF", async () => {
       const api = setUp();
       const pdf = new Uint8Array([37, 80, 68, 70]).buffer;
       const res: Partial<Response> = {
@@ -181,6 +193,17 @@ describe('BaApiService', () => {
         depth: 'standard'
       });
       expect(init.headers).toEqual({ 'Content-Type': 'application/json' });
+    });
+
+    it("posts behind the environment's apiRoot on the CPP front end", async () => {
+      const api = setUp(undefined, '/api');
+      fetchFn.mockResolvedValue(streamingResponse([]));
+
+      await lastValueFrom(api.chat(question), { defaultValue: null });
+
+      expect(fetchFn.mock.calls[0][0]).toBe(
+        '/api/cpp-context-ai-assisted-business-analyst/api/chat'
+      );
     });
 
     it('sends the persona, and the simulated user in development', async () => {

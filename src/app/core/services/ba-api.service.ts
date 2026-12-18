@@ -12,6 +12,7 @@ import {
 import { fakeSessionHeaders } from '../http/fake-session-user';
 import { apiErrorMessage } from '../utils/api-error';
 import { readSseFrames } from '../utils/sse-frames';
+import { RuntimeConfigService } from './runtime-config.service';
 
 export type FetchFn = (input: string, init: RequestInit) => Promise<Response>;
 
@@ -37,16 +38,16 @@ export const FETCH = new InjectionToken<FetchFn>('FETCH', {
   factory: () => (input, init) => fetch(input, init)
 });
 
-// The API's route in AKS: its release in cpp-aks-deploy serves it under this path, on the same host as the UI.
-// No leading slash for CppHttp: it concatenates `${baseUrl}${url}` with baseUrl '/', so '/x/kb' would become
-// '//x/kb', a protocol-relative URL to a host named "x". fetch is given '/' + it.
-export const API_ROOT = 'cpp-context-ai-assisted-business-analyst/api';
+// The API's own path. On the CPP front end it is called behind the environment's apiRoot (`/api`),
+// which CppHttp puts in front of its calls and the fetch calls take from RuntimeConfigService.
+export const API_ROOT = '/cpp-context-ai-assisted-business-analyst/api';
 
 @Injectable({ providedIn: 'root' })
 export class BaApiService {
   private readonly http = inject(CppHttp);
   private readonly fetch = inject(FETCH);
   private readonly fakeSession = inject(FakeSessionService, { optional: true });
+  private readonly runtime = inject(RuntimeConfigService);
 
   knowledgeBase(): Observable<KbDocMeta[]> {
     return this.http
@@ -66,11 +67,11 @@ export class BaApiService {
   }
 
   designPdf(design: Record<string, unknown>): Observable<ArrayBuffer> {
-    return this.postForPdf(`/${API_ROOT}/designs/pdf`, { design });
+    return this.postForPdf(`${this.runtime.baseUrl}${API_ROOT}/designs/pdf`, { design });
   }
 
   conversationPdf(markdown: string): Observable<ArrayBuffer> {
-    return this.postForPdf(`/${API_ROOT}/conversations/pdf`, { markdown });
+    return this.postForPdf(`${this.runtime.baseUrl}${API_ROOT}/conversations/pdf`, { markdown });
   }
 
   // fetch, as for the chat: the fake-session header must be added by hand, and the body is a PDF.
@@ -105,7 +106,7 @@ export class BaApiService {
       const abort = new AbortController();
 
       const run = async (): Promise<void> => {
-        const res = await this.fetch(`/${API_ROOT}/chat`, {
+        const res = await this.fetch(`${this.runtime.baseUrl}${API_ROOT}/chat`, {
           method: 'POST',
           // fetch bypasses the HttpClient interceptors, so the simulated user is added here.
           headers: { 'Content-Type': 'application/json', ...fakeSessionHeaders(this.fakeSession) },
